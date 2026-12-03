@@ -113,6 +113,45 @@ export class CharacterViewAlt extends CharacterViewBase {
 
   private transparencyUnsub: (() => void) | null = null;
 
+  private avatarClickTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** Open the portrait in Foundry's large image viewer (V13 ImagePopout). */
+  private viewAvatar(img: string) {
+    const { ImagePopout } = (foundry.applications as any).apps;
+    new ImagePopout({
+      src: img,
+      uuid: this.character.actor.uuid,
+      window: { title: this.character.name },
+    }).render(true);
+  }
+
+  /**
+   * Left click opens the viewer. The open waits a moment so that a
+   * double-click (which Tokenizer may use) doesn't also open the viewer.
+   */
+  private handleAvatarClick(ev: MouseEvent, img: string) {
+    if (this.avatarClickTimer) clearTimeout(this.avatarClickTimer);
+    this.avatarClickTimer = null;
+    if (ev.detail > 1) return;
+    this.avatarClickTimer = setTimeout(() => {
+      this.avatarClickTimer = null;
+      this.viewAvatar(img);
+    }, 250);
+  }
+
+  /** Right click opens Tokenizer, for users who can edit this actor. */
+  private handleAvatarContextMenu(ev: MouseEvent) {
+    const tokenizer = (window as any)['Tokenizer'];
+    if (
+      this.character.disabled ||
+      typeof tokenizer?.tokenizeActor !== 'function'
+    )
+      return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    tokenizer.tokenizeActor(this.character.actor);
+  }
+
   update(changedProps: PropertyValues<this>) {
     if (
       changedProps.has('compact') &&
@@ -349,7 +388,10 @@ export class CharacterViewAlt extends CharacterViewBase {
     return html`
       <div class="limited">
         <header>
-          <div class="avatar">
+          <div
+            class="avatar"
+            @click=${(ev: MouseEvent) => this.handleAvatarClick(ev, img)}
+          >
             <img src=${img} width="84px" />
           </div>
           <h1>${this.character.name}</h1>
@@ -643,11 +685,8 @@ export class CharacterViewAlt extends CharacterViewBase {
       <div class="main-entities">
         <div
           class="avatar"
-          @click=${() => {
-            if (!disabled && 'Tokenizer' in window) {
-              (window as any)['Tokenizer'].tokenizeActor(this.character.actor);
-            }
-          }}
+          @click=${(ev: MouseEvent) => this.handleAvatarClick(ev, img)}
+          @contextmenu=${this.handleAvatarContextMenu}
         >
           <img src=${img} width="84px" />
         </div>

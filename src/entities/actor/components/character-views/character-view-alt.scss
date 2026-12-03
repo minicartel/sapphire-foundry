@@ -53,6 +53,7 @@ h3 {
     grid-template-rows: auto 1fr;
     .avatar {
       grid-row: span 2;
+      cursor: pointer;
     }
     h1 {
       margin-top: 0.5rem;
@@ -277,6 +278,7 @@ h3 {
 
   .avatar {
     padding-top: 0.5rem;
+    cursor: pointer;
   }
 
   .entities {
